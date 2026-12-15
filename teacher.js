@@ -24,6 +24,7 @@ let halaqaId = null;
 let students = [];
 let recs = {};          // تسجيل اليوم لكل طالب
 let lastHifz = {};      // آخر حفظ سابق لكل طالب
+let lastReview = {};    // آخر مراجعة سابقة لكل طالب
 let open = new Set();   // الطلاب المفتوحة تفاصيلهم
 let currentDate = dateStr();
 const timers = {};
@@ -127,6 +128,7 @@ async function loadRecords() {
       where("date", "<=", currentDate), orderBy("date", "desc"), limit(400)));
     recs = {};
     lastHifz = {};
+    lastReview = {};
     snap.docs.forEach((d) => {
       const r = d.data();
       if (r.date === currentDate) {
@@ -136,8 +138,9 @@ async function loadRecords() {
           review: r.review || { kind: "surah" },
           note: r.note || ""
         };
-      } else if (!lastHifz[r.studentId] && r.hifz && r.hifz.surah) {
-        lastHifz[r.studentId] = r.hifz;
+      } else {
+        if (!lastHifz[r.studentId] && r.hifz && r.hifz.surah) lastHifz[r.studentId] = { ...r.hifz, date: r.date };
+        if (!lastReview[r.studentId] && r.review && r.review.value) lastReview[r.studentId] = { ...r.review, date: r.date };
       }
     });
     $("loading").classList.add("hidden");
@@ -161,12 +164,26 @@ function seg(path, values, current, label = (v) => v) {
     `<button type="button" class="${current === v ? "on" : ""}" data-a="set" data-f="${path}" data-v="${v}">${label(v)}</button>`).join("")}</div>`;
 }
 
+// مربع واضح لآخر حفظ أو آخر مراجعة
+function lastBox(title, x, isReview) {
+  if (!x) return "";
+  const what = isReview && x.kind === "juz" ? "الجزء " + x.value : "سورة " + surahName(isReview ? x.value : x.surah);
+  const range = x.from || x.to ? ` <b>${esc(x.from ?? "")}${x.to ? " – " + esc(x.to) : ""}</b>` : "";
+  const p = prettyDate(x.date);
+  return `<div class="last-box">
+    <div class="last-title">${title}</div>
+    <div class="last-main">${esc(what)}${range}${x.grade ? ` <span class="last-grade">${esc(x.grade)}</span>` : ""}</div>
+    <div class="last-date">${esc(p.day)} ${esc(p.hijri.replace(/ هـ$/, ""))}</div>
+  </div>`;
+}
+
 function cardHTML(s) {
   const r = recs[s.id] || emptyRec();
   const h = r.hifz || {};
   const rv = r.review || { kind: "surah" };
   const isOpen = open.has(s.id);
   const last = lastHifz[s.id];
+  const lastR = lastReview[s.id];
   const sum = summary(r);
   return `
   <div class="stu att-${r.attendance || "none"}" id="stu-${s.id}" data-sid="${s.id}">
@@ -187,7 +204,7 @@ function cardHTML(s) {
         <div class="sec-title">الحفظ الجديد
           ${last ? `<button type="button" class="small-btn" data-a="cont">↩ كمّل من آخر حفظ</button>` : ""}
         </div>
-        ${last ? `<div class="hint">آخر حفظ: ${esc(surahName(last.surah))} ${last.from ?? ""}${last.to ? "-" + last.to : ""}</div>` : ""}
+        ${lastBox("آخر حفظ", last, false)}
         <select data-f="hifz.surah">${surahOptions(h.surah)}</select>
         <div class="two">
           <input data-f="hifz.from" inputmode="numeric" placeholder="من آية" value="${esc(h.from ?? "")}">
@@ -200,7 +217,10 @@ function cardHTML(s) {
       </div>
 
       <div class="sec">
-        <div class="sec-title">المراجعة</div>
+        <div class="sec-title">المراجعة
+          ${lastR ? `<button type="button" class="small-btn" data-a="cont-r">↩ كمّل من آخر مراجعة</button>` : ""}
+        </div>
+        ${lastBox("آخر مراجعة", lastR, true)}
         <div class="seg kind">
           <button type="button" class="${rv.kind !== "juz" ? "on" : ""}" data-a="kind" data-v="surah">سورة</button>
           <button type="button" class="${rv.kind === "juz" ? "on" : ""}" data-a="kind" data-v="juz">جزء</button>
@@ -217,7 +237,7 @@ function cardHTML(s) {
         ${seg("review.grade", GRADES, rv.grade)}
       </div>
 
-      <textarea data-f="note" rows="2" placeholder="ملاحظة (اختياري)">${esc(r.note || "")}</textarea>
+      <textarea data-f="note" rows="2" placeholder="ملاحظة (اختياري) — تظهر لولي الأمر">${esc(r.note || "")}</textarea>
     </div>` : ""}
   </div>`;
 }
@@ -324,6 +344,27 @@ document.addEventListener("click", (e) => {
       rerenderCard(sid);
       scheduleSave(sid);
     }
+    return;
+  }
+  if (a === "cont-r") {
+    const r = rec(sid);
+    const last = lastReview[sid];
+    if (last.kind === "juz") {
+      r.review = { ...r.review, kind: "juz", value: last.value, from: last.to ? last.to + 1 : null, to: null };
+    } else {
+      const sur = SURAHS[last.value - 1];
+      if (last.to && sur && last.to < sur.ayahs) {
+        r.review = { ...r.review, kind: "surah", value: last.value, from: last.to + 1, to: null };
+      } else if (last.to && sur && last.value > 1) {
+        // خلص السورة: ننتقل للسورة اللي قبلها في المصحف
+        r.review = { ...r.review, kind: "surah", value: last.value - 1, from: 1, to: null };
+        toast(`خلص سورة ${sur.name}، انتقلنا لسورة ${surahName(last.value - 1)}`);
+      } else {
+        r.review = { ...r.review, kind: "surah", value: last.value };
+      }
+    }
+    rerenderCard(sid);
+    scheduleSave(sid);
     return;
   }
   if (a === "cont") {

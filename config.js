@@ -16,5 +16,6 @@ export const SITE = {
 
 // إيميلات المشرفين (لازم تكون نفسها في قواعد الحماية firestore.rules)
 export const ADMIN_EMAILS = [
-  "youseffsalemm29@gmail.com"
+  "youseffsalemm29@gmail.com",
+  "kmmkmrn@hotmail.com"
 ];

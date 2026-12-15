@@ -138,6 +138,7 @@ function render(p, records) {
             </div>
             ${r.hifz && hifzText(r.hifz) || (r.hifz && r.hifz.pages) ? `<div class="day-line">📖 حفظ: ${esc(hifzText(r.hifz))} ${r.hifz.pages ? "(" + pagesTxt(+r.hifz.pages) + " وجه)" : ""} ${gradeTag(r.hifz.grade)}</div>` : ""}
             ${r.review && (reviewText(r.review) || r.review.pages) ? `<div class="day-line">🔁 مراجعة: ${esc(reviewText(r.review))} ${r.review.pages ? "(" + pagesTxt(+r.review.pages) + " وجه)" : ""} ${gradeTag(r.review.grade)}</div>` : ""}
+            ${r.note ? `<div class="day-note">📝 ملاحظة المعلم: ${esc(r.note)}</div>` : ""}
           </div>`).join("")}
       </details>`).join("") : '<p class="muted center">لا يوجد تسجيل بعد</p>'}
   `;

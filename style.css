@@ -507,3 +507,13 @@ a.link-btn { text-decoration: none; font-size: 0.85rem; white-space: nowrap; pad
 #cardModal .search { margin-top: 6px; }
 #cardModal .row { display: flex; gap: 10px; margin-top: 12px; }
 #cardModal .row .btn { margin-top: 0; text-align: center; text-decoration: none; }
+
+/* آخر حفظ / آخر مراجعة */
+.last-box { background: var(--gold-soft); border-right: 4px solid var(--gold); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.last-title { font-size: 0.8rem; color: var(--muted); }
+.last-main { font-size: 1.05rem; font-weight: 700; color: var(--brown); margin-top: 2px; }
+.last-grade { display: inline-block; font-size: 0.8rem; font-weight: 500; background: #fff; border-radius: 8px; padding: 1px 8px; margin-inline-start: 4px; }
+.last-date { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+.sec-title { gap: 8px; flex-wrap: wrap; }
+/* ملاحظة المعلم في صفحة ولي الأمر */
+.day-note { margin-top: 6px; background: var(--gold-soft); border-radius: 8px; padding: 6px 10px; font-size: 0.92rem; line-height: 1.7; }
